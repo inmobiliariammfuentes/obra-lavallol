@@ -11,14 +11,14 @@
 <style>
 /* Layout: summary band of tiles, then a two-column grid of chart panels that stacks on phones */
 :root{
-  --bg:#f6f2f2; --surface:#ffffff; --fg:#26181b; --muted:#6e5a5e; --line:#e7dadc;
-  --accent:#7b1e2b; --accent-2:#b0485a; --soft:#f3e6e8; --good:#2f7d4f; --warn:#b5651d;
+  --bg:#f2f6f5; --surface:#ffffff; --fg:#142422; --muted:#566b68; --line:#d6e5e2;
+  --accent:#1f5f5b; --accent-2:#3f8f86; --soft:#e3f0ee; --good:#2f7d4f; --warn:#b5651d;
   --display:"Archivo",system-ui,sans-serif; --body:"Source Sans 3",system-ui,sans-serif;
   color-scheme:light;
 }
 @media (prefers-color-scheme:dark){:root{
-  --bg:#171012; --surface:#22191b; --fg:#f4eaec; --muted:#b8a2a6; --line:#3a2b2e;
-  --accent:#d0566a; --accent-2:#e88c9a; --soft:#2e2023; --good:#5cbf86; --warn:#e0a060; color-scheme:dark}}
+  --bg:#0f1615; --surface:#182220; --fg:#e8f3f1; --muted:#9fb8b4; --line:#2a3b39;
+  --accent:#3fb5a8; --accent-2:#7fd3c8; --soft:#1c2b2a; --good:#5cbf86; --warn:#e0a060; color-scheme:dark}}
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.45;
@@ -185,7 +185,7 @@ function drawCharts(){
   const key = cur==="USD"?"usd":"ars";
   const fg = css("--fg"), muted = css("--muted"), line = css("--line"), acc = css("--accent"), acc2 = css("--accent-2");
   Chart.defaults.font.family = '"Source Sans 3", system-ui, sans-serif'; Chart.defaults.color = muted;
-  const pal = ["#7b1e2b","#b0485a","#d98a96","#5b4a4d","#a1887f","#c9a227","#6d8b74","#8c6d8c"];
+  const pal = ["#1f5f5b","#3f8f86","#8cc9c0","#4a5b59","#a1887f","#c9a227","#6d8b74","#8c6d8c"];
   Object.values(charts).forEach(c=>c.destroy()); charts = {};
   const tip = { callbacks:{ label:(ctx)=> " " + fmt(ctx.parsed.y ?? ctx.parsed.x ?? ctx.parsed, cur) } };
 
