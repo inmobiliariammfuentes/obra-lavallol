@@ -85,10 +85,20 @@ footer{color:var(--muted);font-size:13px;text-align:center}
   </header>
 
   <section class="tiles" aria-label="Resumen">
-    <div class="tile hero"><span class="lbl">Total gastado</span><span class="val" id="tTotal">—</span><span class="sub" id="tTotalSub">&nbsp;</span></div>
+    <div class="tile hero"><span class="lbl">Total gastado en la obra</span><span class="val" id="tTotal">—</span><span class="sub" id="tTotalSub">&nbsp;</span></div>
     <div class="tile"><span class="lbl">Deuda pendiente</span><span class="val" id="tDeuda">—</span><span class="sub" id="tDeudaSub">&nbsp;</span></div>
     <div class="tile" id="tileMiguel"><span class="lbl">Mano de obra Jorge</span><span class="val" id="tMiguel">—</span><span class="sub" id="tMiguelSub">&nbsp;</span><div class="bar"><i id="tMiguelBar" style="width:0"></i></div></div>
     <div class="tile"><span class="lbl">Semanas de obra pagadas</span><span class="val" id="tSemanas">—</span><span class="sub" id="tSemanasSub">&nbsp;</span></div>
+  </section>
+
+  <section class="panel" id="compraPanel" hidden aria-label="Compra del departamento">
+    <h2>Compra del departamento</h2>
+    <p class="hint">Compra + gastos de escrituración. No se suma a los gastos de obra.</p>
+    <div class="tiles">
+      <div class="tile"><span class="lbl">Compra y escritura</span><span class="val" id="cUsd">—</span><span class="sub" id="cArs">&nbsp;</span></div>
+      <div class="tile"><span class="lbl">Gastos de obra</span><span class="val" id="cObra">—</span><span class="sub">Lo de arriba</span></div>
+      <div class="tile hero"><span class="lbl">Total invertido</span><span class="val" id="cTot">—</span><span class="sub" id="cTotSub">&nbsp;</span></div>
+    </div>
   </section>
 
   <section class="grid">
@@ -155,6 +165,15 @@ function render(){
   document.getElementById("tTotal").textContent = cur==="USD" ? fmt(totU,"USD") : fmt(totA,"ARS");
   document.getElementById("tTotalSub").textContent = cur==="USD" ? "≈ " + fmt(totA,"ARS") : "≈ " + fmt(totU,"USD");
 
+  const cU = num(k.compra_usd), cA = num(k.compra_ars);
+  document.getElementById("compraPanel").hidden = !(cU || cA);
+  if (cU || cA) {
+    document.getElementById("cUsd").textContent = cur==="USD" ? fmt(cU,"USD") : fmt(cA,"ARS");
+    document.getElementById("cArs").textContent = cur==="USD" ? "≈ " + fmt(cA,"ARS") : fmt(cU,"USD");
+    document.getElementById("cObra").textContent = cur==="USD" ? fmt(totU,"USD") : fmt(totA,"ARS");
+    document.getElementById("cTot").textContent = cur==="USD" ? fmt(cU+totU,"USD") : fmt(cA+totA,"ARS");
+    document.getElementById("cTotSub").textContent = cur==="USD" ? "≈ " + fmt(cA+totA,"ARS") : "≈ " + fmt(cU+totU,"USD");
+  }
   const dA = num(k.deuda_ars), dU = num(k.deuda_usd);
   const deudaTot = cur==="USD" ? dU + dA/rate : dA + dU*rate;
   document.getElementById("tDeuda").textContent = fmt(deudaTot, cur);
