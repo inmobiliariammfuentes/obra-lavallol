@@ -87,7 +87,7 @@ footer{color:var(--muted);font-size:13px;text-align:center}
   <section class="tiles" aria-label="Resumen">
     <div class="tile hero"><span class="lbl">Total gastado</span><span class="val" id="tTotal">—</span><span class="sub" id="tTotalSub">&nbsp;</span></div>
     <div class="tile"><span class="lbl">Deuda pendiente</span><span class="val" id="tDeuda">—</span><span class="sub" id="tDeudaSub">&nbsp;</span></div>
-    <div class="tile" id="tileMiguel"><span class="lbl">Mano de obra Miguel</span><span class="val" id="tMiguel">—</span><span class="sub" id="tMiguelSub">&nbsp;</span><div class="bar"><i id="tMiguelBar" style="width:0"></i></div></div>
+    <div class="tile" id="tileMiguel"><span class="lbl">Mano de obra Jorge</span><span class="val" id="tMiguel">—</span><span class="sub" id="tMiguelSub">&nbsp;</span><div class="bar"><i id="tMiguelBar" style="width:0"></i></div></div>
     <div class="tile"><span class="lbl">Semanas de obra pagadas</span><span class="val" id="tSemanas">—</span><span class="sub" id="tSemanasSub">&nbsp;</span></div>
   </section>
 
@@ -96,7 +96,7 @@ footer{color:var(--muted);font-size:13px;text-align:center}
     <div class="panel"><h2>Deudas pendientes</h2><p class="hint">Cuánto se pagó de cada compromiso y cuánto falta.</p><div class="tblwrap"><table id="tblDeudas"><thead><tr><th>Acreedor</th><th class="num">Pagado</th><th class="num">Falta</th></tr></thead><tbody></tbody></table></div></div>
     <div class="panel wide"><h2>Gasto por mes</h2><p class="hint">Barras: gasto del mes. Línea: total acumulado.</p><div class="chart"><canvas id="cMes" aria-label="Gráfico de gasto mensual"></canvas></div></div>
     <div class="panel"><h2>Por proveedor</h2><div class="chart tall"><canvas id="cProv" aria-label="Gráfico de gasto por proveedor"></canvas></div></div>
-    <div class="panel" id="panelMiguel"><h2>Pagos a Miguel</h2><p class="hint">Acumulado en dólares frente al total acordado.</p><div class="chart tall"><canvas id="cMiguel" aria-label="Gráfico de pagos acumulados a Miguel"></canvas></div></div>
+    <div class="panel" id="panelMiguel"><h2>Pagos a Jorge</h2><p class="hint">Acumulado en dólares frente al total acordado.</p><div class="chart tall"><canvas id="cMiguel" aria-label="Gráfico de pagos acumulados a Jorge"></canvas></div></div>
   </section>
 
   <footer>Los datos se actualizan solos desde la planilla de la obra. <span id="foot"></span></footer>
@@ -160,7 +160,7 @@ function render(){
   document.getElementById("tDeuda").textContent = fmt(deudaTot, cur);
   document.getElementById("tDeudaSub").textContent = `${fmt(dA,"ARS")} + ${fmt(dU,"USD")}`;
 
-  const mg = D.deudas.find(x=>/miguel/i.test(x.n));
+  const mg = D.deudas.find(x=>/jorge/i.test(x.n));
   document.getElementById("tileMiguel").hidden = !mg; document.getElementById("panelMiguel").hidden = !(D.miguel && D.miguel.length);
   if(mg){ const acordado = mg.total, pagado = mg.pag, pct = Math.max(0,Math.min(100,pagado/acordado*100));
     document.getElementById("tMiguel").textContent = Math.round(pct) + "% pagado";
@@ -214,7 +214,7 @@ function drawCharts(){
       scales:{ x:{ grid:{color:line}, ticks:{ callback:v=>short(v,cur) } }, y:{ grid:{display:false}, ticks:{ color:fg } } } } });
 
   if(!(D.miguel && D.miguel.length)) return;
-  const mg = D.deudas.find(x=>/miguel/i.test(x.n)); const acordado = mg ? mg.total : 48000;
+  const mg = D.deudas.find(x=>/jorge/i.test(x.n)); const acordado = mg ? mg.total : 48000;
   let a2 = 0; const mgl = D.miguel.map(x=>{ a2 += x.usd; return { x:fdate(x.f).replace(/ de (\d{4})$/,""), y:Math.round(a2), d:x.d }; });
   charts.g = new Chart(document.getElementById("cMiguel"), { type:"line",
     data:{ labels:mgl.map(p=>p.x), datasets:[

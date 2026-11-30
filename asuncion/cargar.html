@@ -173,10 +173,9 @@ function deuda(re){ return S.ctx.deudas.find(d=>re.test(d.acreedor)); }
 function tipos(){
   const out = [];
   const rubroDe = n => (S.provs.find(p=>p.nombre===n)||{}).rubro || "Otros";
-  if (S.ctx.semanasMiguel > 0 || S.ultimos.some(g=>/^semana/i.test(g.detalle||""))) {
-    const ult = S.ultimos.find(g=>/^semana/i.test(g.detalle||""));
-    if (ult) { const sem = (S.ctx.semanasMiguel||0)+1; out.push({ id:"semana", t:`Semana ${sem} · ${ult.proveedor}`, s:"Mano de obra", prov:ult.proveedor, rubro:rubroDe(ult.proveedor), det:`Semana ${sem}`, estado:"Pagado" }); }
-  }
+  const ALB = "Jorge (albañil)", sem = (S.ctx.semanasMiguel||0)+1;
+  out.push({ id:"semana", t:`Semana ${sem} de Jorge`, s:"Mano de obra", prov:ALB, rubro:"Mano de obra", det:`Semana ${sem}`, estado:"Pagado" });
+  out.push({ id:"adelJorge", t:"Adelanto a Jorge", s:"Mano de obra · a cuenta", prov:ALB, rubro:"Mano de obra", det:"Adelanto mano de obra", estado:"Adelanto" });
   S.ctx.deudas.filter(d=>d.saldo>0 && d.moneda!=="USD").forEach(d=>out.push({ id:"deuda", t:d.acreedor, s:`A cuenta · faltan ${fmt(d.saldo,"ARS")}`, prov:d.acreedor, rubro:rubroDe(d.acreedor), det:`A cuenta ${d.acreedor}`, estado:"Adelanto", max:d.saldo }));
   const vistos = new Set(out.map(o=>o.prov));
   S.ultimos.forEach(g=>{ if (out.length < 7 && !vistos.has(g.proveedor)) { vistos.add(g.proveedor); out.push({ id:"rec", t:g.proveedor, s:rubroDe(g.proveedor)+" · cargado hace poco", prov:g.proveedor, rubro:rubroDe(g.proveedor), det:"", estado:"Pagado" }); } });
