@@ -96,7 +96,7 @@ footer{color:var(--muted);font-size:13px;text-align:center}
     <div class="panel"><h2>Deudas pendientes</h2><p class="hint">Cuánto se pagó de cada compromiso y cuánto falta.</p><div class="tblwrap"><table id="tblDeudas"><thead><tr><th>Acreedor</th><th class="num">Pagado</th><th class="num">Falta</th></tr></thead><tbody></tbody></table></div></div>
     <div class="panel wide"><h2>Gasto por mes</h2><p class="hint">Barras: gasto del mes. Línea: total acumulado.</p><div class="chart"><canvas id="cMes" aria-label="Gráfico de gasto mensual"></canvas></div></div>
     <div class="panel"><h2>Por proveedor</h2><div class="chart tall"><canvas id="cProv" aria-label="Gráfico de gasto por proveedor"></canvas></div></div>
-    <div class="panel" id="panelMiguel"><h2>Pagos a Jorge</h2><p class="hint">Acumulado en dólares frente al total acordado.</p><div class="chart tall"><canvas id="cMiguel" aria-label="Gráfico de pagos acumulados a Jorge"></canvas></div></div>
+    <div class="panel" id="panelMiguel"><h2>Pagos a Jorge</h2><p class="hint">Acumulado pagado frente al total acordado.</p><div class="chart tall"><canvas id="cMiguel" aria-label="Gráfico de pagos acumulados a Jorge"></canvas></div></div>
   </section>
 
   <footer>Los datos se actualizan solos desde la planilla de la obra. <span id="foot"></span></footer>
@@ -164,11 +164,11 @@ function render(){
   document.getElementById("tileMiguel").hidden = !mg; document.getElementById("panelMiguel").hidden = !(D.miguel && D.miguel.length);
   if(mg){ const acordado = mg.total, pagado = mg.pag, pct = Math.max(0,Math.min(100,pagado/acordado*100));
     document.getElementById("tMiguel").textContent = Math.round(pct) + "% pagado";
-    document.getElementById("tMiguelSub").textContent = `Faltan ${fmt(mg.saldo,"USD")} de ${fmt(acordado,"USD")}`;
+    const mc = mg.mo==="USD"?"USD":"ARS"; document.getElementById("tMiguelSub").textContent = `Faltan ${fmt(mg.saldo,mc)} de ${fmt(acordado,mc)}`;
     document.getElementById("tMiguelBar").style.width = pct + "%"; }
   document.getElementById("tSemanas").textContent = k.semanas_miguel;
   const sem = D.miguel.filter(x=>/^semana/i.test(x.d));
-  if(sem.length){ const avg = sem.reduce((s,x)=>s+x.usd,0)/sem.length; document.getElementById("tSemanasSub").textContent = `Promedio ${fmt(avg*(cur==="USD"?1:rate),cur)} por semana`; }
+  if(sem.length){ const avg = sem.reduce((s,x)=>s+x.usd,0)/sem.length; document.getElementById("tSemanasSub").textContent = `Promedio ${fmt(cur==="USD"?avg/rate:avg,cur)} por semana`; }
 
   // Deudas
   const tb = document.querySelector("#tblDeudas tbody"); tb.innerHTML = "";
@@ -214,15 +214,15 @@ function drawCharts(){
       scales:{ x:{ grid:{color:line}, ticks:{ callback:v=>short(v,cur) } }, y:{ grid:{display:false}, ticks:{ color:fg } } } } });
 
   if(!(D.miguel && D.miguel.length)) return;
-  const mg = D.deudas.find(x=>/jorge/i.test(x.n)); const acordado = mg ? mg.total : 48000;
+  const mg = D.deudas.find(x=>/jorge/i.test(x.n)); const acordado = mg ? mg.total : 0; const MC = mg && mg.mo==="USD" ? "USD" : "ARS";
   let a2 = 0; const mgl = D.miguel.map(x=>{ a2 += x.usd; return { x:fdate(x.f).replace(/ de (\d{4})$/,""), y:Math.round(a2), d:x.d }; });
   charts.g = new Chart(document.getElementById("cMiguel"), { type:"line",
     data:{ labels:mgl.map(p=>p.x), datasets:[
       { label:"Pagado acumulado", data:mgl.map(p=>p.y), borderColor:acc, backgroundColor:acc+"22", fill:true, tension:.25, pointRadius:2 },
       { label:"Total acordado", data:mgl.map(()=>acordado), borderColor:muted, borderDash:[6,5], pointRadius:0, fill:false } ]},
     options:{ maintainAspectRatio:false, interaction:{mode:"index",intersect:false},
-      plugins:{ legend:{ labels:{ color:fg, boxWidth:12 } }, tooltip:{ callbacks:{ title:(it)=>`${mgl[it[0].dataIndex].x} · ${mgl[it[0].dataIndex].d}`, label:(c)=>` ${c.dataset.label}: ${fmt(c.parsed.y,"USD")}` } } },
-      scales:{ x:{ grid:{display:false}, ticks:{ maxTicksLimit:8 } }, y:{ grid:{color:line}, beginAtZero:true, ticks:{ callback:v=>short(v,"USD") } } } } });
+      plugins:{ legend:{ labels:{ color:fg, boxWidth:12 } }, tooltip:{ callbacks:{ title:(it)=>`${mgl[it[0].dataIndex].x} · ${mgl[it[0].dataIndex].d}`, label:(c)=>` ${c.dataset.label}: ${fmt(c.parsed.y,MC)}` } } },
+      scales:{ x:{ grid:{display:false}, ticks:{ maxTicksLimit:8 } }, y:{ grid:{color:line}, beginAtZero:true, ticks:{ callback:v=>short(v,MC) } } } } });
 }
 
 function setCur(c){ cur=c; try{localStorage.setItem("lav_cur",c);}catch(e){}
