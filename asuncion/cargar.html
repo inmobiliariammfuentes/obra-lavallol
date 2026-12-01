@@ -96,7 +96,7 @@ input[type=text],input[type=date],input[type=password]{width:100%;font:inherit;f
 
   <!-- Paso 1b: otro proveedor -->
   <section id="s1b" hidden>
-    <h2 style="margin-bottom:12px">¿A quién le pagaste?</h2>
+    <h2 style="margin-bottom:12px" id="provTitle">¿A quién le pagaste?</h2>
     <div class="grid" id="provs"></div>
     <div class="card" style="margin-top:14px">
       <div><label for="provNuevo">¿No está en la lista? Escribí el nombre</label><input id="provNuevo" type="text" placeholder="Nombre del proveedor"></div>
@@ -110,16 +110,21 @@ input[type=text],input[type=date],input[type=password]{width:100%;font:inherit;f
   <section id="s2" hidden>
     <div class="card">
       <div><div class="eyebrow" id="tipoLbl"></div><h2 id="tipoTitle"></h2></div>
+      <div id="totalBox" hidden>
+        <label for="totalT">Total del trabajo</label>
+        <input id="totalT" class="amount" type="text" inputmode="numeric" placeholder="$ 0" autocomplete="off">
+        <div class="hint">Lo que te cobra en total por todo el trabajo.</div>
+      </div>
       <div>
-        <label for="monto">Monto</label>
+        <label for="monto" id="montoLbl">Monto</label>
         <input id="monto" class="amount" type="text" inputmode="numeric" placeholder="$ 0" autocomplete="off">
         <div class="hint" id="montoHint">Escribí solo números.</div>
       </div>
       <div><label>Moneda</label><div class="seg" id="segMoneda"><button data-v="ARS" aria-pressed="true">Pesos</button><button data-v="USD" aria-pressed="false">Dólares</button></div></div>
       <div><label>¿Cuándo?</label><div class="seg" id="segFecha"><button data-v="hoy" aria-pressed="true">Hoy</button><button data-v="ayer" aria-pressed="false">Ayer</button><button data-v="otra" aria-pressed="false">Otra fecha</button></div>
         <input id="fecha" type="date" style="margin-top:8px" hidden></div>
-      <div><label>Tipo de pago</label><div class="seg" id="segEstado"><button data-v="Pagado" aria-pressed="true">Pago</button><button data-v="Adelanto" aria-pressed="false">A cuenta</button><button data-v="Pendiente" aria-pressed="false">Todavía no</button></div></div>
-      <div><label for="detalle">Detalle</label><input id="detalle" type="text"></div>
+      <div id="estadoBox"><label>Tipo de pago</label><div class="seg" id="segEstado"><button data-v="Pagado" aria-pressed="true">Pago</button><button data-v="Adelanto" aria-pressed="false">A cuenta</button><button data-v="Pendiente" aria-pressed="false">Todavía no</button></div></div>
+      <div><label for="detalle" id="detalleLbl">Detalle</label><input id="detalle" type="text"></div>
       <div><label for="obs">Nota (opcional)</label><input id="obs" type="text" placeholder="Ej: pagado con tarjeta"></div>
       <div id="m2"></div>
       <button class="btn" id="toResumen" disabled>Revisar</button>
@@ -162,7 +167,7 @@ input[type=text],input[type=date],input[type=password]{width:100%;font:inherit;f
 <script>
 const API = "https://script.google.com/macros/s/AKfycbzkDLB5NXqGDYOtZcpuW33BdHsT4VpLmWUyAW-MUaE1YqJJpPB5UeIeRsS5pI_9ElCzrw/exec";
 const RUBROS = ["Mano de obra","Materiales","Volquetes","Maquinaria","Profesionales","Artefactos y equipamiento","Muebles","Otros"];
-const S = { pin:"", quien:"", dolar:null, provs:[], ctx:{semanasMiguel:0,deudas:[]}, tipo:null, ultimos:[], monto:0, moneda:"ARS", fechaModo:"hoy", estado:"Pagado" };
+const S = { pin:"", quien:"", dolar:null, provs:[], ctx:{semanasMiguel:0,deudas:[]}, tipo:null, modoDeuda:false, totalT:0, ultimos:[], monto:0, moneda:"ARS", fechaModo:"hoy", estado:"Pagado" };
 const $ = id => document.getElementById(id);
 const fmt = (n,c) => (c==="USD"?"US$ ":"$ ") + Number(n).toLocaleString("es-AR",{maximumFractionDigits:2});
 const store = { get:k=>{try{return localStorage.getItem(k)||"";}catch(e){return "";}}, set:(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}} };
@@ -179,6 +184,7 @@ function tipos(){
   S.ctx.deudas.filter(d=>d.saldo>0 && d.moneda!=="USD").forEach(d=>out.push({ id:"deuda", t:d.acreedor, s:`A cuenta · faltan ${fmt(d.saldo,"ARS")}`, prov:d.acreedor, rubro:rubroDe(d.acreedor), det:`A cuenta ${d.acreedor}`, estado:"Adelanto", max:d.saldo }));
   const vistos = new Set(out.map(o=>o.prov));
   S.ultimos.forEach(g=>{ if (out.length < 7 && !vistos.has(g.proveedor)) { vistos.add(g.proveedor); out.push({ id:"rec", t:g.proveedor, s:rubroDe(g.proveedor)+" · cargado hace poco", prov:g.proveedor, rubro:rubroDe(g.proveedor), det:"", estado:"Pagado" }); } });
+  out.push({ id:"nuevoTrabajo", t:"Trabajo nuevo con saldo", s:"Pagás una parte ahora y queda el resto (herrero, carpintero…)", wide:true });
   out.push({ id:"otro", t: out.length ? "Otro gasto" : "Cargar el primer gasto", s:"Elegí el proveedor o agregá uno nuevo", wide:true });
   return out;
 }
@@ -197,7 +203,7 @@ function renderTipos(){
   tipos().forEach(t=>{
     const b = document.createElement("button"); b.className = "opt"+(t.wide?" wide":"");
     b.innerHTML = "<b></b><span></span>"; b.querySelector("b").textContent=t.t; b.querySelector("span").textContent=t.s;
-    b.onclick = () => t.id==="otro" ? (renderProvs(), show("s1b")) : elegir(t);
+    b.onclick = () => { S.modoDeuda = t.id==="nuevoTrabajo"; if (t.id==="otro"||t.id==="nuevoTrabajo") { renderProvs(); $("provTitle").textContent = S.modoDeuda ? "¿A quién le encargaste el trabajo?" : "¿A quién le pagaste?"; show("s1b"); } else elegir(t); };
     $("tipos").appendChild(b);
   });
 }
@@ -220,7 +226,8 @@ $("provNuevoOk").onclick = () => { const n=$("provNuevo").value.trim(); elegir({
 
 function seg(id, val){ [...$(id).children].forEach(b=>b.setAttribute("aria-pressed", b.dataset.v===val)); }
 function elegir(t){
-  S.tipo=t; S.estado=t.estado; S.moneda="ARS"; S.fechaModo="hoy";
+  if (S.modoDeuda && (t.id==="prov"||t.id==="nuevo")) { t = Object.assign({}, t, { nuevaDeuda:true, estado:"Adelanto", det: "A cuenta " + (t.det || "trabajo") }); }
+  S.tipo=t; S.totalT=0; $("totalT").value=""; $("totalBox").hidden=!t.nuevaDeuda; $("estadoBox").hidden=!!t.nuevaDeuda; $("montoLbl").textContent = t.nuevaDeuda ? "Lo que pagás ahora" : "Monto"; $("detalleLbl").textContent = t.nuevaDeuda ? "¿Qué trabajo es?" : "Detalle"; S.estado=t.estado; S.moneda="ARS"; S.fechaModo="hoy";
   $("tipoLbl").textContent=t.s; $("tipoTitle").textContent=t.t;
   $("detalle").value=t.det||""; $("obs").value=""; $("fecha").hidden=true; $("fecha").value=isoDay(new Date());
   $("monto").value = t.sugerido ? fmtInput(t.sugerido) : ""; S.monto = t.sugerido||0;
@@ -234,6 +241,7 @@ $("monto").addEventListener("input", e=>{
   e.target.value = dig ? (S.moneda==="USD"?"US$ ":"$ ") + S.monto.toLocaleString("es-AR") : "";
   validar();
 });
+$("totalT").addEventListener("input", e=>{ const dig=e.target.value.replace(/\D/g,"").slice(0,12); S.totalT = dig?parseInt(dig,10):0; e.target.value = dig ? (S.moneda==="USD"?"US$ ":"$ ")+S.totalT.toLocaleString("es-AR") : ""; validar(); });
 $("segMoneda").onclick = e => { const b=e.target.closest("button"); if(!b) return; S.moneda=b.dataset.v; seg("segMoneda",S.moneda); if(S.monto) $("monto").value=(S.moneda==="USD"?"US$ ":"$ ")+S.monto.toLocaleString("es-AR"); validar(); };
 $("segEstado").onclick = e => { const b=e.target.closest("button"); if(!b) return; S.estado=b.dataset.v; seg("segEstado",S.estado); validar(); };
 $("segFecha").onclick = e => { const b=e.target.closest("button"); if(!b) return; S.fechaModo=b.dataset.v; seg("segFecha",S.fechaModo);
@@ -246,7 +254,8 @@ function avisos(){
   else if (S.moneda==="USD" && m>=5000) w.push({k:"warn", t:`Ojo: elegiste DÓLARES. Son ≈ ${fmt(m*(S.dolar||1500),"ARS")}. Confirmá que pagaste en dólares.`});
   if (S.moneda==="ARS" && m>0 && m<1000) w.push({k:"warn", t:"El monto es muy chico. ¿No faltan ceros? Escribí el número completo, ej. 1500000."});
   if (S.moneda==="ARS" && m>=50000000) w.push({k:"warn", t:"Es un monto muy grande. Revisá que esté bien."});
-  if (S.tipo && S.tipo.max && S.moneda==="ARS" && m>S.tipo.max) w.push({k:"warn", t:`Es más de lo que falta pagar (${fmt(S.tipo.max,"ARS")}).`});
+  if (S.tipo && !S.tipo.nuevaDeuda && S.tipo.max && S.moneda==="ARS" && m>S.tipo.max) w.push({k:"warn", t:`Es más de lo que falta pagar (${fmt(S.tipo.max,"ARS")}).`});
+  if (S.tipo && S.tipo.nuevaDeuda) { if (!S.totalT) w.push({k:"err", t:"Escribí el total del trabajo."}); else if (m>0 && S.totalT<=m) w.push({k:"err", t:"El total tiene que ser mayor a lo que pagás ahora."}); else if (m>0) w.push({k:"ok", t:`Queda debiendo ${fmt(S.totalT-m,S.moneda)}. Se agrega solo a Deudas.`}); }
   const f=$("fecha").value; if (f && f>isoDay(new Date())) w.push({k:"err", t:"La fecha es en el futuro."});
   return w;
 }
@@ -260,6 +269,7 @@ $("toResumen").onclick = () => {
   $("rMonto").textContent = fmt(S.monto,S.moneda);
   $("rConv").textContent = S.dolar ? (S.moneda==="USD" ? "≈ "+fmt(S.monto*S.dolar,"ARS") : "≈ "+fmt(Math.round(S.monto/S.dolar),"USD")) + " · blue $ "+Number(S.dolar).toLocaleString("es-AR") : "";
   const rows=[["Proveedor",t.prov],["Rubro",t.rubro],["Detalle",$("detalle").value||"—"],["Fecha",prettyDay(f)],["Moneda",S.moneda==="USD"?"Dólares":"Pesos"],["Tipo",{Pagado:"Pago",Adelanto:"A cuenta",Pendiente:"Todavía no pagado"}[S.estado]]];
+  if (t.nuevaDeuda) { rows.push(["Total del trabajo", fmt(S.totalT,S.moneda)]); rows.push(["Queda debiendo", fmt(S.totalT-S.monto,S.moneda)]); }
   if ($("obs").value.trim()) rows.push(["Nota",$("obs").value.trim()]);
   $("rSum").innerHTML=""; rows.forEach(([a,b])=>{ const dt=document.createElement("dt"), dd=document.createElement("dd"); dt.textContent=a; dd.textContent=b; $("rSum").append(dt,dd); });
   $("m3").innerHTML=""; $("guardar").disabled=false; $("guardar").textContent="Guardar gasto"; S.forzar=false;
@@ -268,7 +278,7 @@ $("toResumen").onclick = () => {
 $("guardar").onclick = async () => {
   const b=$("guardar"); b.disabled=true; b.textContent="Guardando…"; $("m3").innerHTML="";
   const body = { pin:S.pin, quien:S.quien, proveedor:S.tipo.prov, rubro:S.tipo.rubro, detalle:$("detalle").value, moneda:S.moneda, monto:S.monto,
-    fecha:$("fecha").value, estado:S.estado, obs:$("obs").value, cotizacion:S.dolar||"", forzar:!!S.forzar };
+    fecha:$("fecha").value, estado:S.estado, obs:$("obs").value, cotizacion:S.dolar||"", forzar:!!S.forzar, totalTrabajo: S.tipo.nuevaDeuda ? S.totalT : 0, concepto: S.tipo.nuevaDeuda ? $("detalle").value.replace(/^a cuenta\s*/i,"") : "" };
   try {
     const r = await fetch(API, { method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" }, body:JSON.stringify(body) });
     const j = await r.json();
