@@ -171,7 +171,7 @@ const prettyDay = s => { const [y,m,d]=s.split("-"); return `${+d}/${+m}/${y}`; 
 
 function deuda(re){ return S.ctx.deudas.find(d=>re.test(d.acreedor)); }
 function tipos(){
-  const g = deuda(/grisol/i), c = deuda(/cocina/i), a = deuda(/arquitect/i);
+  const g = deuda(/grisol/i), c = deuda(/cocina/i), a = deuda(/arquitect/i), h = deuda(/herrero/i);
   const sem = (S.ctx.semanasMiguel||0) + 1;
   const cuota = a ? Math.min(10, Math.round(a.pagado/240000)+1) : null;
   return [
@@ -180,6 +180,7 @@ function tipos(){
     { id:"volq", t:"Volquete", s:"Volquetes", prov:"Volquetes", rubro:"Volquetes", det:"1 volquete", estado:"Pagado" },
     { id:"adelMiguel", t:"Adelanto a Miguel", s:"Se descuenta de su saldo", prov:"Miguel (albañil)", rubro:"Mano de obra", det:"Adelanto mano de obra", estado:"Adelanto" },
     { id:"grisol", t:"Grisol Puertas", s: g ? `A cuenta · faltan ${fmt(g.saldo,"ARS")}` : "Aberturas · a cuenta", prov:"Grisol Puertas", rubro:"Materiales", det:"A cuenta aberturas y puertas", estado:"Adelanto", max: g?g.saldo:null },
+    { id:"herrero", t:"Herrero Ezequiel", s: h ? `A cuenta · faltan ${fmt(h.saldo,"ARS")}` : "Escalera, baranda y frente · a cuenta", prov:"Herrero Ezequiel", rubro:"Mano de obra", det:"A cuenta escalera, baranda y frente", estado:"Adelanto", max: h?h.saldo:null },
     { id:"cocina", t:"Mueble de cocina", s: c ? `A cuenta · faltan ${fmt(c.saldo,"ARS")}` : "A cuenta", prov:"Mueble de cocina", rubro:"Muebles", det:"A cuenta mueble de cocina", estado:"Adelanto", max: c?c.saldo:null },
     { id:"arq", t: cuota ? `Cuota ${cuota} arquitecta` : "Cuota arquitecta", s:"$ 240.000 por cuota", prov:"Arquitecta", rubro:"Profesionales", det: cuota?`Cuota planos ${cuota} de 10`:"Cuota planos", estado:"Pagado", sugerido:240000 },
     { id:"otro", t:"Otro gasto", s:"Elegí el proveedor", wide:true }
